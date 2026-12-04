@@ -15,3 +15,4 @@ $route['default_controller'] = 'home';
 $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 $route['api/get_monthly_data'] = 'api/Api/get_monthly_data';
+$route['api/check_stakeholder_survey'] = 'stakeholder_survey/mobile_status';

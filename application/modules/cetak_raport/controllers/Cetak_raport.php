@@ -37,6 +37,51 @@ class Cetak_raport extends CI_Controller
         $this->d['ta'] = substr($get_tasm['tahun'], 0, 4);
 
         $this->d['wk'] = $this->session->userdata('app_rapot_walikelas');
+        $this->load->model('stakeholder_survey/Stakeholder_survey_model', 'stakeholder_survey');
+    }
+
+    private function enforce_stakeholder_survey($student_id, $tahun_code, $report_type)
+    {
+        if ($this->session->userdata($this->sespre . 'level') !== 'siswa') {
+            return;
+        }
+
+        $student_id = (int) $student_id;
+        $account_id = (int) $this->session->userdata($this->sespre . 'id');
+        $session_student_id = (int) $this->session->userdata($this->sespre . 'konid');
+        $account = $account_id > 0
+            ? $this->db->where('id', $account_id)->where('level', 'siswa')->where('konid', (string) $session_student_id)
+                ->where('aktif', 'Y')->get('m_admin')->row_array()
+            : null;
+        if (
+            $this->session->userdata($this->sespre . 'valid') !== true
+            || !$account
+            || $account['username'] !== $this->session->userdata($this->sespre . 'user')
+            || $session_student_id !== $student_id
+        ) {
+            show_error('You do not have access to this student report.', 403);
+            return;
+        }
+
+        if (!$this->db->table_exists('stakeholder_surveys')) {
+            return;
+        }
+
+        $tahun = $this->db->where('tahun', (string) $tahun_code)->get('tahun')->row_array();
+        if (!$tahun) {
+            return;
+        }
+        $survey = $this->stakeholder_survey->get_survey((int) $tahun['id'], $report_type);
+        if (!$survey || !$this->stakeholder_survey->is_open($survey)) {
+            return;
+        }
+        if ($this->stakeholder_survey->is_completed((int) $survey['id'], $student_id)) {
+            return;
+        }
+
+        $this->session->set_userdata('stakeholder_survey_redirect', current_url());
+        redirect('stakeholder_survey/form/' . (int) $survey['id'] . '/' . $report_type . '/' . $student_id);
+        exit;
     }
 
     public function sampul1($id_siswa)
@@ -92,6 +137,7 @@ class Cetak_raport extends CI_Controller
 
     public function cetak($id_siswa, $tasm)
     {
+        $this->enforce_stakeholder_survey($id_siswa, $tasm, 'FINAL');
         ob_start();
         error_reporting(E_ERROR | E_PARSE); // Report only errors and parse errors, but not warnings
         $d = array();

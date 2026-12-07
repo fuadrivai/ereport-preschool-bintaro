@@ -440,7 +440,7 @@ class N_preschool extends CI_Controller {
                     $lang_mapel = $detil_guru['lang'];
                     $_desk = nilai_pre($detil_guru['kkm'],$pc_nilai_h[0],$detil_guru['lang']);
                     $do = do_lang($detil_guru['kkm'], $pc_nilai_h[0]);
-                    if (!empty($arrayh) && !empty($arrayh)){
+                    if (!empty($arrayh) && !empty($arrayhmin) && isset($pc_nilai_h[1], $pc_nilai_hmin[1])){
                         if ($lang_mapel == "eng"){
                     
                             $_desk1 = 'However, you '.$do.' continue to develop your comprehension on how to';

@@ -617,8 +617,8 @@ class Cetak_raport extends CI_Controller
         $q_catatan_nna_final = $this->db->query("SELECT 
                                 a.*
                                 FROM t_catatan_nna_final a 
-                                WHERE a.id_siswa = $id_siswa AND a.ta = '$tasm'")->row_array();
-        $d['ta_catatan_nna_final'] .= str_replace("\n", "<br>", $q_catatan_nna_final['catatan_final']);
+                                WHERE a.id_siswa = $id_siswa AND a.ta = '$tasm' ORDER BY a.id DESC LIMIT 1")->row_array();
+        $d['ta_catatan_nna_final'] .= str_replace("\n", "<br>", $q_catatan_nna_final['catatan_final'] ?? '');
         //no SEK
         $q_mapel = $this->db->query("SELECT a.id as id,kkm,a.nama as nama, c.nama as namaguru FROM m_mapel a
                                         INNER JOIN t_guru_mapel b ON a.id = b.id_mapel
@@ -673,8 +673,8 @@ class Cetak_raport extends CI_Controller
         $q_catatan_sek_final = $this->db->query("SELECT 
                                 a.*
                                 FROM t_catatan_sek_final a 
-                                WHERE a.id_siswa = $id_siswa AND a.ta = '$tasm'")->row_array();
-        $d['ta_catatan_sek_final'] .= str_replace("\n", "<br>", $q_catatan_sek_final['catatan_final']);
+                                WHERE a.id_siswa = $id_siswa AND a.ta = '$tasm' ORDER BY a.id DESC LIMIT 1")->row_array();
+        $d['ta_catatan_sek_final'] .= str_replace("\n", "<br>", $q_catatan_sek_final['catatan_final'] ?? '');
         //no FIMO
         $q_mapel = $this->db->query("SELECT a.id as id,kkm,a.nama as nama, c.nama as namaguru FROM m_mapel a
                                         INNER JOIN t_guru_mapel b ON a.id = b.id_mapel
@@ -729,8 +729,8 @@ class Cetak_raport extends CI_Controller
         $q_catatan_fimo_final = $this->db->query("SELECT 
                                 a.*
                                 FROM t_catatan_fimo_final a 
-                                WHERE a.id_siswa = $id_siswa AND a.ta = '$tasm'")->row_array();
-        $d['ta_catatan_fimo_final'] .= str_replace("\n", "<br>", $q_catatan_fimo_final['catatan_final']);
+                                WHERE a.id_siswa = $id_siswa AND a.ta = '$tasm' ORDER BY a.id DESC LIMIT 1")->row_array();
+        $d['ta_catatan_fimo_final'] .= str_replace("\n", "<br>", $q_catatan_fimo_final['catatan_final'] ?? '');
         //no KOG
         $q_mapel = $this->db->query("SELECT a.id as id,kkm,a.nama as nama, c.nama as namaguru FROM m_mapel a
                                         INNER JOIN t_guru_mapel b ON a.id = b.id_mapel
@@ -785,8 +785,8 @@ class Cetak_raport extends CI_Controller
         $q_catatan_kog_final = $this->db->query("SELECT 
                                 a.*
                                 FROM t_catatan_kog_final a 
-                                WHERE a.id_siswa = $id_siswa AND a.ta = '$tasm'")->row_array();
-        $d['ta_catatan_kog_final'] .= str_replace("\n", "<br>", $q_catatan_kog_final['catatan_final']);
+                                WHERE a.id_siswa = $id_siswa AND a.ta = '$tasm' ORDER BY a.id DESC LIMIT 1")->row_array();
+        $d['ta_catatan_kog_final'] .= str_replace("\n", "<br>", $q_catatan_kog_final['catatan_final'] ?? '');
         //no BI
         $q_mapel = $this->db->query("SELECT a.id as id,kkm,a.nama as nama, c.nama as namaguru FROM m_mapel a
                                         INNER JOIN t_guru_mapel b ON a.id = b.id_mapel
@@ -856,8 +856,8 @@ class Cetak_raport extends CI_Controller
         $q_catatan_bi_final = $this->db->query("SELECT 
                                 a.*
                                 FROM t_catatan_bi_final a 
-                                WHERE a.id_siswa = $id_siswa AND a.ta = '$tasm'")->row_array();
-        $d['ta_catatan_bi_final'] .= str_replace("\n", "<br>", $q_catatan_bi_final['catatan_final']);
+                                WHERE a.id_siswa = $id_siswa AND a.ta = '$tasm' ORDER BY a.id DESC LIMIT 1")->row_array();
+        $d['ta_catatan_bi_final'] .= str_replace("\n", "<br>", $q_catatan_bi_final['catatan_final'] ?? '');
 
         
         $d['det_raport'] = $get_tasm = $this->db->query("SELECT tahun, nama_kepsek, nip_kepsek, tgl_raport, tgl_raport_kelas3, tema FROM tahun WHERE tahun = '$tasm'")->row_array();
@@ -871,7 +871,7 @@ class Cetak_raport extends CI_Controller
  // start new logic
         // Checksum so we only regenerate if data changed
         
-        $payload  = ['nna' => $d['nna'],'sek' => $d['sek'],'fimo' => $d['fimo'],'ta_catatan_kog_final' => $d['ta_catatan_kog_final'],'bi' => $d['bi'],'as' => $d['as'],'math' => $d['math'],'q_nilai_absensi' => $d['nilai_absensi'],'ta_catatan_nna_final' => $d['ta_catatan_nna_final'], 'ta_catatan_sek_final' => $d['ta_catatan_sek_final'], 'ta_catatan_bi_final' => $d['ta_catatan_bi_final'],'catatan'=>$d['catatan'], 'nilai_ekstra'=>$d['nilai_ekstra'],'prestasi'=>$d['prestasi']];
+        $payload  = ['nna' => $d['nna'],'sek' => $d['sek'],'fimo' => $d['fimo'],'kog' => $d['kog'],'ta_catatan_kog_final' => $d['ta_catatan_kog_final'],'bi' => $d['bi'],'as' => $d['as'],'math' => $d['math'],'q_nilai_absensi' => $d['nilai_absensi'],'ta_catatan_nna_final' => $d['ta_catatan_nna_final'], 'ta_catatan_sek_final' => $d['ta_catatan_sek_final'], 'ta_catatan_fimo_final' => $d['ta_catatan_fimo_final'], 'ta_catatan_bi_final' => $d['ta_catatan_bi_final'],'catatan'=>$d['catatan'], 'nilai_ekstra'=>$d['nilai_ekstra'],'prestasi'=>$d['prestasi']];
         $checksum = md5(json_encode($payload));
 
         $safeName  = $this->_safe($d['det_siswa']['nama'] ?? 'SISWA');

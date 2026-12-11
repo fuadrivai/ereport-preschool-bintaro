@@ -1,0 +1,2 @@
+ALTER TABLE `tahun`
+  ADD COLUMN `tema_kgb` VARCHAR(255) NOT NULL DEFAULT '';

@@ -46,8 +46,9 @@ class Tahun extends CI_Controller {
             $data_ok[] = $d['nama_kepsek']."<br>".$d['nip_kepsek'];
             $data_ok[] = $d['tgl_raport'];
             $data_ok[] = $d['tgl_raport_kelas3'];
-            $data_ok[] = $d['tema'];
             $data_ok[] = $d['tema_pg'];
+            $data_ok[] = $d['tema'];
+            $data_ok[] = $d['tema_kgb'];
             $data_ok[] = ($d['aktif'] == "Y") ? '<div class="label label-success">Aktif</div>' : '<div class="label label-danger">Tidak Aktif</div>';
 
             $data_ok[] = '<a href="#" onclick="return edit(\''.$d['id'].'\');" class="btn btn-xs btn-success"><i class="fa fa-edit"></i> Edit</a> 
@@ -83,6 +84,7 @@ class Tahun extends CI_Controller {
             $d['data']['tgl_raport_kelas3'] = "";
             $d['data']['tema'] = "";
             $d['data']['tema_pg'] = "";
+            $d['data']['tema_kgb'] = "";
         } else {
             $tahun = substr($q['tahun'], 0, 4);
             $semester = substr($q['tahun'], 4,1);
@@ -108,7 +110,7 @@ class Tahun extends CI_Controller {
                 $d['status'] = "gagal";
                 $d['data'] = "Data '".$p['tahun'].$p['semester']."' ini sudah ada"; 
             } else {
-                $this->db->query("INSERT INTO tahun (tahun, aktif, nama_kepsek, nip_kepsek, tgl_raport, tgl_raport_kelas3, tema, tema_pg) VALUES ('".$p['tahun'].$p['semester']."','N','".$p['nama_kepsek']."', '".$p['nip_kepsek']."', '".$p['tgl_raport']."', '".$p['tgl_raport_kelas3']."', '".$p['tema']."', '".$p['tema_pg']."')");
+                $this->db->query("INSERT INTO tahun (tahun, aktif, nama_kepsek, nip_kepsek, tgl_raport, tgl_raport_kelas3, tema, tema_pg, tema_kgb) VALUES ('".$p['tahun'].$p['semester']."','N','".$p['nama_kepsek']."', '".$p['nip_kepsek']."', '".$p['tgl_raport']."', '".$p['tgl_raport_kelas3']."', '".$p['tema']."', '".$p['tema_pg']."', '".$p['tema_kgb']."')");
                 $d['status'] = "ok";
                 $d['data'] = "Data berhasil disimpan";
             }
@@ -121,7 +123,7 @@ class Tahun extends CI_Controller {
             if ($j_sdh_ada > 0) {
 
                 if ($cek_yg_ini['tahun'] == $p['tahun'].$p['semester']) {
-                    $this->db->query("UPDATE tahun SET tahun = '".$p['tahun'].$p['semester']."', nama_kepsek = '".$p['nama_kepsek']."', nip_kepsek = '".$p['nip_kepsek']."', tgl_raport = '".$p['tgl_raport']."', tgl_raport_kelas3 = '".$p['tgl_raport_kelas3']."', tema = '".$p['tema']."', tema_pg = '".$p['tema_pg']."' WHERE id = '".$p['_id']."'");
+                    $this->db->query("UPDATE tahun SET tahun = '".$p['tahun'].$p['semester']."', nama_kepsek = '".$p['nama_kepsek']."', nip_kepsek = '".$p['nip_kepsek']."', tgl_raport = '".$p['tgl_raport']."', tgl_raport_kelas3 = '".$p['tgl_raport_kelas3']."', tema = '".$p['tema']."', tema_pg = '".$p['tema_pg']."', tema_kgb = '".$p['tema_kgb']."' WHERE id = '".$p['_id']."'");
 
                     $d['status'] = "ok";
                     $d['data'] = "Data berhasil disimpan";
@@ -131,7 +133,7 @@ class Tahun extends CI_Controller {
                 }
 
             } else {
-                $this->db->query("UPDATE tahun SET tahun = '".$p['tahun'].$p['semester']."', nama_kepsek = '".$p['nama_kepsek']."', nip_kepsek = '".$p['nip_kepsek']."', tgl_raport = '".$p['tgl_raport']."', tgl_raport_kelas3 = '".$p['tgl_raport_kelas3']."', tema = '".$p['tema']."', tema_pg = '".$p['tema_pg']."' WHERE id = '".$p['_id']."'");
+                $this->db->query("UPDATE tahun SET tahun = '".$p['tahun'].$p['semester']."', nama_kepsek = '".$p['nama_kepsek']."', nip_kepsek = '".$p['nip_kepsek']."', tgl_raport = '".$p['tgl_raport']."', tgl_raport_kelas3 = '".$p['tgl_raport_kelas3']."', tema = '".$p['tema']."', tema_pg = '".$p['tema_pg']."', tema_kgb = '".$p['tema_kgb']."' WHERE id = '".$p['_id']."'");
 
                 $d['status'] = "ok";
                 $d['data'] = "Data berhasil disimpan";

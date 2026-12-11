@@ -20,8 +20,9 @@
                         <td width="20%">Kepala Sekolah/ Madrasah</td>
                         <td width="10%">Tgl Raport Mid</td>
                         <td width="10%">Tgl Raport Final</td>
-                        <td width="10%">Tema KG</td>
                         <td width="10%">Tema PG</td>
+                        <td width="10%">Tema KG A</td>
+                        <td width="10%">Tema KG B</td>
                         <td width="10%">Status</td>
                         <td width="20%">Aksi</td>
                     </thead>
@@ -84,15 +85,21 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="tahun" class="col-sm-3 control-label">Tema KG</label>
+                        <label for="tema_pg" class="col-sm-3 control-label">Tema PG</label>
+                        <div class="col-sm-9">
+                            <textarea name="tema_pg" class="form-control" id="tema_pg"></textarea>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="tema" class="col-sm-3 control-label">Tema KG A</label>
                         <div class="col-sm-9">
                             <textarea name="tema" class="form-control" id="tema" required></textarea>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="tema_pg" class="col-sm-3 control-label">Tema PG</label>
+                        <label for="tema_kgb" class="col-sm-3 control-label">Tema KG B</label>
                         <div class="col-sm-9">
-                            <textarea name="tema_pg" class="form-control" id="tema_pg"></textarea>
+                            <textarea name="tema_kgb" class="form-control" id="tema_kgb"></textarea>
                         </div>
                     </div>
                 </div>
@@ -162,6 +169,7 @@
                 $("#tgl_raport_kelas3").val(data.data.tgl_raport_kelas3);
                 $("#tema").val(data.data.tema);
                 $("#tema_pg").val(data.data.tema_pg);
+                $("#tema_kgb").val(data.data.tema_kgb);
                 $('input, button').attr('disabled', false);
             }
         });

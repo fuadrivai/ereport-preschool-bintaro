@@ -860,10 +860,12 @@ class Cetak_raport extends CI_Controller
         $d['ta_catatan_bi_final'] .= str_replace("\n", "<br>", $q_catatan_bi_final['catatan_final'] ?? '');
 
         
-        $d['det_raport'] = $get_tasm = $this->db->query("SELECT tahun, nama_kepsek, nip_kepsek, tgl_raport, tgl_raport_kelas3, tema, tema_pg FROM tahun WHERE tahun = '$tasm'")->row_array();
-        $d['det_raport']['tema'] = $siswa['tingkat'] > 1
-            ? $d['det_raport']['tema']
-            : $d['det_raport']['tema_pg'];
+        $d['det_raport'] = $get_tasm = $this->db->query("SELECT tahun, nama_kepsek, nip_kepsek, tgl_raport, tgl_raport_kelas3, tema, tema_pg, tema_kgb FROM tahun WHERE tahun = '$tasm'")->row_array();
+        if ((int) $siswa['tingkat'] === 1) {
+            $d['det_raport']['tema'] = $d['det_raport']['tema_pg'];
+        } elseif ((int) $siswa['tingkat'] === 3) {
+            $d['det_raport']['tema'] = $d['det_raport']['tema_kgb'];
+        }
 
         //utk naik kelas atau tidak
         $q_catatan = $this->db->query("SELECT 

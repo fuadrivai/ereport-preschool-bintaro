@@ -9,7 +9,7 @@
 
                 <div class="panel">
                     <div class="panel-body">
-                    <a href="#" class="btn btn-success pull-left" onclick="return edit(0);">Tambah</a>
+                        <a href="#" class="btn btn-success pull-left" onclick="return edit(0);">Tambah</a>
                     </div>
                 </div>
 
@@ -20,7 +20,8 @@
                         <td width="20%">Kepala Sekolah/ Madrasah</td>
                         <td width="10%">Tgl Raport Mid</td>
                         <td width="10%">Tgl Raport Final</td>
-                        <td width="10%">Tema</td>
+                        <td width="10%">Tema KG</td>
+                        <td width="10%">Tema PG</td>
                         <td width="10%">Status</td>
                         <td width="20%">Aksi</td>
                     </thead>
@@ -36,90 +37,98 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
+                        aria-hidden="true">&times;</span></button>
                 <h4 class="modal-title">Tahun</h4>
             </div>
             <form class="form-horizontal" method="post" id="<?php echo $nama_form; ?>" name="<?php echo $nama_form; ?>">
-            <input type="hidden" name="_id" id="_id" value="">
-            <input type="hidden" name="_mode" id="_mode" value="">
+                <input type="hidden" name="_id" id="_id" value="">
+                <input type="hidden" name="_mode" id="_mode" value="">
 
-            <div class="modal-body">
-                <div class="form-group">
-                    <label for="tahun" class="col-sm-3 control-label">Tahun</label>
-                    <div class="col-sm-9">
-                        <?=form_dropdown('tahun',$p_tahun,'','class="form-control" id="tahun" required'); ?>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="tahun" class="col-sm-3 control-label">Tahun</label>
+                        <div class="col-sm-9">
+                            <?=form_dropdown('tahun',$p_tahun,'','class="form-control" id="tahun" required'); ?>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="tahun" class="col-sm-3 control-label">Semester</label>
+                        <div class="col-sm-9">
+                            <?=form_dropdown('semester',$p_semester,'','class="form-control" id="semester" required'); ?>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="tahun" class="col-sm-3 control-label">Kepala Sekolah</label>
+                        <div class="col-sm-9">
+                            <input type="text" name="nama_kepsek" class="form-control" id="nama_kepsek" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="tahun" class="col-sm-3 control-label">NIP Kepsek</label>
+                        <div class="col-sm-9">
+                            <input type="text" name="nip_kepsek" class="form-control" id="nip_kepsek" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="tahun" class="col-sm-3 control-label">Tgl TTD Raport</label>
+                        <div class="col-sm-9">
+                            <input type="date" name="tgl_raport" class="form-control" id="tgl_raport" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="tahun" class="col-sm-3 control-label">Tgl TTD Raport Final</label>
+                        <div class="col-sm-9">
+                            <input type="date" name="tgl_raport_kelas3" class="form-control" id="tgl_raport_kelas3"
+                                required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="tahun" class="col-sm-3 control-label">Tema KG</label>
+                        <div class="col-sm-9">
+                            <textarea name="tema" class="form-control" id="tema" required></textarea>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="tema_pg" class="col-sm-3 control-label">Tema PG</label>
+                        <div class="col-sm-9">
+                            <textarea name="tema_pg" class="form-control" id="tema_pg"></textarea>
+                        </div>
                     </div>
                 </div>
-                <div class="form-group">
-                    <label for="tahun" class="col-sm-3 control-label">Semester</label>
-                    <div class="col-sm-9">
-                        <?=form_dropdown('semester',$p_semester,'','class="form-control" id="semester" required'); ?>
-                    </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                    <button type="button" class="btn btn-default pull-right" data-dismiss="modal">Tutup</button>
                 </div>
-                <div class="form-group">
-                    <label for="tahun" class="col-sm-3 control-label">Kepala Sekolah</label>
-                    <div class="col-sm-9">
-                        <input type="text" name="nama_kepsek"  class="form-control" id="nama_kepsek" required>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="tahun" class="col-sm-3 control-label">NIP Kepsek</label>
-                    <div class="col-sm-9">
-                        <input type="text" name="nip_kepsek"  class="form-control" id="nip_kepsek" required>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="tahun" class="col-sm-3 control-label">Tgl TTD Raport</label>
-                    <div class="col-sm-9">
-                        <input type="date" name="tgl_raport"  class="form-control" id="tgl_raport" required>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="tahun" class="col-sm-3 control-label">Tgl TTD Raport Final</label>
-                    <div class="col-sm-9">
-                        <input type="date" name="tgl_raport_kelas3"  class="form-control" id="tgl_raport_kelas3" required>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="tahun" class="col-sm-3 control-label">Tema</label>
-                    <div class="col-sm-9">
-                        <input type="text" name="tema"  class="form-control" id="tema" required>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-primary">Simpan</button>
-                <button type="button" class="btn btn-default pull-right" data-dismiss="modal">Tutup</button>
-            </div>
             </form>
         </div><!-- /.modal-content -->
     </div><!-- /.modal-dialog -->
 </div><!-- /.modal -->
 
 <script type="text/javascript">
-    $(document).on("ready", function() {
-        pagination("datatabel", base_url+"tahun/datatable", []);
+    $(document).on("ready", function () {
+        pagination("datatabel", base_url + "tahun/datatable", []);
 
-        $("#<?php echo $nama_form; ?>").on("submit", function() {
+        $("#<?php echo $nama_form; ?>").on("submit", function () {
 
-            var data    = $(this).serialize();
-    
+            var data = $(this).serialize();
+
             $.ajax({
                 type: "POST",
                 data: data,
-                url: base_url+"<?php echo $url; ?>/simpan",
-                beforeSend: function() {
+                url: base_url + "<?php echo $url; ?>/simpan",
+                beforeSend: function () {
                     $('input, button').attr('disabled', true);
                 },
-                success: function(r) {
+                success: function (r) {
                     $('input, button').attr('disabled', false);
                     if (r.status == "gagal") {
                         noti("danger", r.data);
                     } else {
                         $("#modal_data").modal('hide');
                         noti("success", r.data);
-                        pagination("datatabel", base_url+"tahun/datatable", []);
+                        pagination("datatabel", base_url + "tahun/datatable", []);
                     }
                 }
             });
@@ -139,11 +148,11 @@
 
         $.ajax({
             type: "GET",
-            url: base_url+"tahun/edit/"+id,
-            beforeSend: function() {
+            url: base_url + "tahun/edit/" + id,
+            beforeSend: function () {
                 $('input, button').attr('disabled', true);
             },
-            success: function(data) {
+            success: function (data) {
                 $("#_id").val(data.data.id);
                 $("#tahun").val(data.data.tahun);
                 $("#semester").val(data.data.semester);
@@ -152,6 +161,7 @@
                 $("#tgl_raport").val(data.data.tgl_raport);
                 $("#tgl_raport_kelas3").val(data.data.tgl_raport_kelas3);
                 $("#tema").val(data.data.tema);
+                $("#tema_pg").val(data.data.tema_pg);
                 $('input, button').attr('disabled', false);
             }
         });
@@ -161,14 +171,14 @@
     function hapus(id) {
         if (id == 0) {
             noti("danger", "Silakan pilih datanya..!");
-        } 
+        }
 
         $.ajax({
             type: "GET",
-            url: base_url+"tahun/hapus/"+id,
-            success: function(data) {
+            url: base_url + "tahun/hapus/" + id,
+            success: function (data) {
                 noti("success", "Berhasil dihapus...!");
-                pagination("datatabel", base_url+"tahun/datatable", []);
+                pagination("datatabel", base_url + "tahun/datatable", []);
             }
         });
         return false;
@@ -177,17 +187,16 @@
     function aktifkan(id) {
         if (id == 0) {
             noti("danger", "Silakan pilih datanya..!");
-        } 
+        }
 
         $.ajax({
             type: "GET",
-            url: base_url+"tahun/aktifkan/"+id,
-            success: function(data) {
+            url: base_url + "tahun/aktifkan/" + id,
+            success: function (data) {
                 noti("success", data.data);
-                pagination("datatabel", base_url+"tahun/datatable", []);
+                pagination("datatabel", base_url + "tahun/datatable", []);
             }
         });
         return false;
     }
-
 </script>

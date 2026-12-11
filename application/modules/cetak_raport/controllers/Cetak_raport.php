@@ -860,7 +860,10 @@ class Cetak_raport extends CI_Controller
         $d['ta_catatan_bi_final'] .= str_replace("\n", "<br>", $q_catatan_bi_final['catatan_final'] ?? '');
 
         
-        $d['det_raport'] = $get_tasm = $this->db->query("SELECT tahun, nama_kepsek, nip_kepsek, tgl_raport, tgl_raport_kelas3, tema FROM tahun WHERE tahun = '$tasm'")->row_array();
+        $d['det_raport'] = $get_tasm = $this->db->query("SELECT tahun, nama_kepsek, nip_kepsek, tgl_raport, tgl_raport_kelas3, tema, tema_pg FROM tahun WHERE tahun = '$tasm'")->row_array();
+        $d['det_raport']['tema'] = $siswa['tingkat'] > 1
+            ? $d['det_raport']['tema']
+            : $d['det_raport']['tema_pg'];
 
         //utk naik kelas atau tidak
         $q_catatan = $this->db->query("SELECT 
@@ -871,7 +874,7 @@ class Cetak_raport extends CI_Controller
  // start new logic
         // Checksum so we only regenerate if data changed
         
-        $payload  = ['nna' => $d['nna'],'sek' => $d['sek'],'fimo' => $d['fimo'],'kog' => $d['kog'],'ta_catatan_kog_final' => $d['ta_catatan_kog_final'],'bi' => $d['bi'],'as' => $d['as'],'math' => $d['math'],'q_nilai_absensi' => $d['nilai_absensi'],'ta_catatan_nna_final' => $d['ta_catatan_nna_final'], 'ta_catatan_sek_final' => $d['ta_catatan_sek_final'], 'ta_catatan_fimo_final' => $d['ta_catatan_fimo_final'], 'ta_catatan_bi_final' => $d['ta_catatan_bi_final'],'catatan'=>$d['catatan'], 'nilai_ekstra'=>$d['nilai_ekstra'],'prestasi'=>$d['prestasi']];
+        $payload  = ['nna' => $d['nna'],'sek' => $d['sek'],'fimo' => $d['fimo'],'kog' => $d['kog'],'ta_catatan_kog_final' => $d['ta_catatan_kog_final'],'bi' => $d['bi'],'as' => $d['as'],'math' => $d['math'],'q_nilai_absensi' => $d['nilai_absensi'],'ta_catatan_nna_final' => $d['ta_catatan_nna_final'], 'ta_catatan_sek_final' => $d['ta_catatan_sek_final'], 'ta_catatan_fimo_final' => $d['ta_catatan_fimo_final'], 'ta_catatan_bi_final' => $d['ta_catatan_bi_final'],'catatan'=>$d['catatan'], 'nilai_ekstra'=>$d['nilai_ekstra'],'prestasi'=>$d['prestasi'], 'tema'=>$d['det_raport']['tema']];
         $checksum = md5(json_encode($payload));
 
         $safeName  = $this->_safe($d['det_siswa']['nama'] ?? 'SISWA');

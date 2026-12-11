@@ -271,7 +271,9 @@ CREATE TABLE `tahun` (
   `nama_kepsek` varchar(50) NOT NULL,
   `nip_kepsek` varchar(30) NOT NULL,
   `tgl_raport` date NOT NULL,
-  `tgl_raport_kelas3` date NOT NULL
+  `tgl_raport_kelas3` date NOT NULL,
+  `tema` varchar(255) NOT NULL DEFAULT '',
+  `tema_pg` varchar(255) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 --

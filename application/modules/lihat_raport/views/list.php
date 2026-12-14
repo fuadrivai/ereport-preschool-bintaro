@@ -45,17 +45,17 @@
                                 <td>
                                     
                                     <?php if ($tglmid <= $today) { ?>
-                                        <a href="https://report.mhis.link/bintaro/preschool/cetak_raport_pts/cetak_preschool/<?php echo $sk['id_siswa']."/".$thn; ?>" class="btn btn-success btn-sm" target="_blank"><i class="fa fa-print"></i> Midterm Report</a>
+                                        <a href="<?php echo htmlspecialchars(site_url('cetak_raport_pts/cetak_preschool/' . rawurlencode($sk['id_siswa']) . '/' . rawurlencode($thn)), ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-success btn-sm" target="_blank"><i class="fa fa-print"></i> Midterm Report</a>
                                         <?php
                                     } ?>
                                     <?php if ($tglfinal <= $today) { ?>
                                     
-                                    <a href="https://report.mhis.link/bintaro/preschool/cetak_raport/cetak/<?php echo $sk['id_siswa']."/".$thn; ?>" class="btn btn-success btn-sm" target="_blank"><i  class="fa fa-print"></i> Final Report  </a>
-                                    <? 
+                                    <a href="<?php echo htmlspecialchars(site_url('cetak_raport/cetak/' . rawurlencode($sk['id_siswa']) . '/' . rawurlencode($thn)), ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-success btn-sm" target="_blank"><i  class="fa fa-print"></i> Final Report  </a>
+                                    <?php
                                     }?>
                                     <?php if($sk['tingkat']!=1){?>
-                                        <a style="<?=$thn == 20251?"display:none":""?>" href="https://report.mhis.link/bintaro/preschool/cetak_raport/cetak_projek/<?php echo $sk['id_siswa']."/".$thn; ?>" class="btn btn-success btn-sm" target="_blank"><i  class="fa fa-print"></i> Project P5</a>
-                                    <?}?>
+                                        <a style="<?=$thn == 20251?"display:none":""?>" href="<?php echo htmlspecialchars(site_url('cetak_raport/cetak_projek/' . rawurlencode($sk['id_siswa']) . '/' . rawurlencode($thn)), ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-success btn-sm" target="_blank"><i  class="fa fa-print"></i> Project P5</a>
+                                    <?php }?>
                                 </td>
                             </tr>
                         <?php 

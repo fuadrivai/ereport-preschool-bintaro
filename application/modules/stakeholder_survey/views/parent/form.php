@@ -806,6 +806,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       <?php if (!empty($survey_error)): ?>
       <div class="alert" role="alert"><?= $escape($survey_error); ?></div>
       <?php endif; ?>
+      <div class="alert" id="draft-notice" role="status" aria-live="polite" hidden></div>
 
       <form id="survey-form" method="post"
         action="<?= base_url('stakeholder_survey/submit/' . (int) $survey['id']); ?>">
@@ -815,6 +816,8 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
         <fieldset
           class="question-card <?= $question['question_type'] === 'CHECKBOX' ? 'checkbox-question' : ''; ?> <?= $question['question_type'] === 'RATING_MATRIX' ? 'matrix-question' : ''; ?>"
           data-question
+          data-question-id="<?= (int) $question['id']; ?>"
+          data-question-version="<?= $escape(hash('sha256', json_encode($question, JSON_UNESCAPED_UNICODE))); ?>"
           <?= $question['question_type'] === 'RATING_MATRIX' ? 'data-matrix-required="' . $question['is_required'] . '"' : ''; ?>>
           <legend class="question-title">
             <span>
@@ -1051,7 +1054,8 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
             <textarea id="q<?= (int) $question['id']; ?>-reason" name="comment_answers[<?= (int) $question['id']; ?>]" rows="4"
               placeholder="Please share your reason..."
               <?= !empty($question['max_length']) ? 'maxlength="' . (int) $question['max_length'] . '"' : ''; ?>
-              <?= $question['comment_required'] === 'Y' ? 'required' : ''; ?>><?= $escape($comment_answer); ?></textarea>
+              <?= $question['comment_required'] === 'Y' ? 'data-reason-required="Y"' : ''; ?>
+              <?= $question['comment_required'] === 'Y' && $question['is_required'] === 'Y' ? 'required' : ''; ?>><?= $escape($comment_answer); ?></textarea>
             <?php if (!empty($question['max_length'])): ?>
             <div class="character-count"><span data-character-count>0</span> / <?= (int) $question['max_length']; ?> characters</div>
             <?php endif; ?>
@@ -1087,6 +1091,104 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       var questions = document.querySelectorAll('[data-question]');
       var answeredCount = document.getElementById('answered-count');
       var progressValue = document.getElementById('progress-value');
+      var draftKey = <?= json_encode($draft_key, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+      var serverAnswersPresent = <?= $server_answers_present ? 'true' : 'false'; ?>;
+      var draftNotice = document.getElementById('draft-notice');
+
+      function showDraftNotice(message) {
+        draftNotice.textContent = message;
+        draftNotice.hidden = false;
+      }
+
+      function saveDraft() {
+        var savedQuestions = {};
+        questions.forEach(function (question) {
+          var fields = [];
+          question.querySelectorAll('input, select, textarea').forEach(function (field) {
+            fields.push({
+              name: field.name,
+              type: field.type,
+              value: field.value,
+              checked: field.type === 'checkbox' || field.type === 'radio' ? field.checked : null
+            });
+          });
+          savedQuestions[question.getAttribute('data-question-id')] = {
+            version: question.getAttribute('data-question-version'),
+            fields: fields
+          };
+        });
+        try {
+          sessionStorage.setItem(draftKey, JSON.stringify({ questions: savedQuestions }));
+        } catch (error) {
+          showDraftNotice('Draft storage is unavailable or full. Your answers may be lost if you refresh this tab.');
+        }
+      }
+
+      function restoreDraft() {
+        var raw;
+        try {
+          raw = sessionStorage.getItem(draftKey);
+        } catch (error) {
+          showDraftNotice('Draft storage is unavailable. Your answers may be lost if you refresh this tab.');
+          return;
+        }
+        if (!raw) return;
+        var draft;
+        try {
+          draft = JSON.parse(raw);
+        } catch (error) {
+          showDraftNotice('The saved draft could not be read. Please check your answers.');
+          return;
+        }
+        if (!draft || !draft.questions || typeof draft.questions !== 'object') {
+          showDraftNotice('The saved draft could not be read. Please check your answers.');
+          return;
+        }
+        var changed = false;
+        var currentIds = {};
+        questions.forEach(function (question) {
+          var id = question.getAttribute('data-question-id');
+          currentIds[id] = true;
+          var saved = draft.questions[id];
+          if (!saved) return;
+          var fields = question.querySelectorAll('input, select, textarea');
+          if (saved.version !== question.getAttribute('data-question-version') || !Array.isArray(saved.fields) || saved.fields.length !== fields.length) {
+            changed = true;
+            return;
+          }
+          var valid = Array.prototype.every.call(fields, function (field, index) {
+            var old = saved.fields[index];
+            if (!old || old.name !== field.name || old.type !== field.type || typeof old.value !== 'string') return false;
+            if (field.type === 'radio' || field.type === 'checkbox') return old.value === field.value && typeof old.checked === 'boolean';
+            if (field.tagName === 'SELECT') {
+              return Array.prototype.some.call(field.options, function (option) { return option.value === old.value; });
+            }
+            return true;
+          });
+          if (!valid) {
+            changed = true;
+            return;
+          }
+          fields.forEach(function (field, index) {
+            var old = saved.fields[index];
+            if (field.type === 'radio' || field.type === 'checkbox') field.checked = old.checked;
+            else field.value = old.value;
+          });
+        });
+        Object.keys(draft.questions).forEach(function (id) {
+          if (!currentIds[id]) changed = true;
+        });
+        if (changed) showDraftNotice('Some questions have changed. Their saved answers were not restored; please review them.');
+      }
+
+      function updateReasonRequired(question) {
+        var reason = question.querySelector('textarea[data-reason-required]');
+        if (reason) reason.required = !!question.querySelector('input[type="radio"]:checked') ||
+          !!question.querySelector('input[type="radio"][required]');
+      }
+
+      if (serverAnswersPresent) saveDraft();
+      else restoreDraft();
 
       function updateProgress() {
         var answered = 0;
@@ -1184,13 +1286,16 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       });
 
       document.querySelectorAll('.question-card input, .question-card select, .question-card textarea').forEach(function (input) {
-        input.addEventListener('change', updateProgress);
-        input.addEventListener('input', function () {
+        function updateInput() {
           var card = input.closest('.question-card');
-          var counter = card ? card.querySelector('[data-character-count]') : null;
+          var counter = input.tagName === 'TEXTAREA' ? input.parentElement.querySelector('[data-character-count]') : null;
           if (counter) counter.textContent = input.value.length;
+          if (card) updateReasonRequired(card);
           updateProgress();
-        });
+          saveDraft();
+        }
+        input.addEventListener('change', updateInput);
+        input.addEventListener('input', updateInput);
 
         if (input.tagName === 'TEXTAREA') {
           var counter = input.parentElement.querySelector('[data-character-count]');
@@ -1198,6 +1303,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
         }
       });
 
+      questions.forEach(updateReasonRequired);
       updateProgress();
     }());
   </script>

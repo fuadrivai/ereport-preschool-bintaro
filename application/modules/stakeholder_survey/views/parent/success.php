@@ -33,7 +33,19 @@ $escape = function ($value) {
       <p>Jazakumullahu khairan for your valuable feedback and for supporting our school.</p>
       <p>May Allah bless our students, families, teachers, and the whole school community; grant us beneficial knowledge; and guide us to nurture good character and success. Ameen.</p>
     </section>
+    <p id="draft-warning" role="alert" hidden></p>
     <a class="button" href="<?= $escape($report_url); ?>">View report card</a>
   </main>
+  <?php if ($clear_draft): ?>
+  <script>
+    try {
+      sessionStorage.removeItem(<?= json_encode($draft_key, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);
+    } catch (error) {
+      var warning = document.getElementById('draft-warning');
+      warning.textContent = 'Your survey was submitted, but the draft could not be removed from this tab.';
+      warning.hidden = false;
+    }
+  </script>
+  <?php endif; ?>
 </body>
 </html>

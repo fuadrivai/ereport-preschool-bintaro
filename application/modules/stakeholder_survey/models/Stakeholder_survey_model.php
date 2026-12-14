@@ -135,14 +135,14 @@ class Stakeholder_survey_model extends CI_Model
         }
 
         $answers = $this->db
-            ->select('question_id, answer_comment')
+            ->select('question_id, comment_answer')
             ->where('response_id', (int) $response['id'])
-            ->where('answer_comment IS NOT NULL', null, false)
+            ->where('comment_answer IS NOT NULL', null, false)
             ->get('stakeholder_survey_answers')
             ->result_array();
         $comments = array();
         foreach ($answers as $answer) {
-            $comments[(int) $answer['question_id']] = $answer['answer_comment'];
+            $comments[(int) $answer['question_id']] = $answer['comment_answer'];
         }
         return $comments;
     }
@@ -171,7 +171,8 @@ class Stakeholder_survey_model extends CI_Model
                 if (
                     $question['question_type'] === 'RADIO'
                     && !empty($question['comment_prompt'])
-                    && empty($old_comments[$question_id])
+                    && $question['comment_required'] === 'Y'
+                    && (!isset($old_comments[$question_id]) || trim((string) $old_comments[$question_id]) === '')
                 ) {
                     return true;
                 }
@@ -600,6 +601,9 @@ class Stakeholder_survey_model extends CI_Model
             }
 
             if ($value === '') {
+                if ($question['question_type'] === 'RADIO' && isset($comment_answers[$question_id]) && trim((string) $comment_answers[$question_id]) !== '') {
+                    $errors[] = 'Please select an option before providing a reason.';
+                }
                 continue;
             }
 
@@ -611,6 +615,10 @@ class Stakeholder_survey_model extends CI_Model
                 }
                 $value = (string) (int) $value;
             } elseif ($question['question_type'] === 'RADIO') {
+                if (!ctype_digit($value) || (int) $value < 1) {
+                    $errors[] = 'Invalid radio option.';
+                    continue;
+                }
                 $option = $this->db
                     ->where('id', (int) $value)
                     ->where('question_id', $question_id)
@@ -628,7 +636,7 @@ class Stakeholder_survey_model extends CI_Model
                     }
                     $comment = trim((string) $raw_comment);
                     $comment_limit = !empty($question['max_length']) ? (int) $question['max_length'] : 2000;
-                    if ($comment === '') {
+                    if ($question['comment_required'] === 'Y' && $comment === '') {
                         $errors[] = 'Please provide a reason for your radio selection.';
                         continue;
                     }
@@ -729,7 +737,7 @@ class Stakeholder_survey_model extends CI_Model
                 'response_id' => $response_id,
                 'question_id' => (int) $question_id,
                 'answer' => $answer,
-                'answer_comment' => isset($clean_comment_answers[$question_id]) ? $clean_comment_answers[$question_id] : null,
+                'comment_answer' => isset($clean_comment_answers[$question_id]) ? $clean_comment_answers[$question_id] : null,
                 'created_at' => $now
             ));
         }
@@ -1287,9 +1295,9 @@ class Stakeholder_survey_model extends CI_Model
                     $row['ranked_summary'] = $ranked_summary;
                 }
 
-                if ($qtype === 'RADIO' && !empty($question['comment_prompt'])) {
+                if ($qtype === 'RADIO') {
                     foreach ($answers as $ans) {
-                        $comment_text = isset($ans['answer_comment']) ? trim((string) $ans['answer_comment']) : '';
+                        $comment_text = isset($ans['comment_answer']) ? trim((string) $ans['comment_answer']) : '';
                         if ($comment_text === '') {
                             continue;
                         }

@@ -876,8 +876,14 @@ class Cetak_raport extends CI_Controller
  // start new logic
         // Checksum so we only regenerate if data changed
         
-        $payload  = ['nna' => $d['nna'],'sek' => $d['sek'],'fimo' => $d['fimo'],'kog' => $d['kog'],'ta_catatan_kog_final' => $d['ta_catatan_kog_final'],'bi' => $d['bi'],'as' => $d['as'],'math' => $d['math'],'q_nilai_absensi' => $d['nilai_absensi'],'ta_catatan_nna_final' => $d['ta_catatan_nna_final'], 'ta_catatan_sek_final' => $d['ta_catatan_sek_final'], 'ta_catatan_fimo_final' => $d['ta_catatan_fimo_final'], 'ta_catatan_bi_final' => $d['ta_catatan_bi_final'],'catatan'=>$d['catatan'], 'nilai_ekstra'=>$d['nilai_ekstra'],'prestasi'=>$d['prestasi'], 'tema'=>$d['det_raport']['tema']];
-        $checksum = md5(json_encode($payload));
+        $payload  = ['nna' => $d['nna'],'sek' => $d['sek'],'fimo' => $d['fimo'],'kog' => $d['kog'],'ta_catatan_kog_final' => $d['ta_catatan_kog_final'],'bi' => $d['bi'],'as' => $d['as'],'math' => $d['math'],'q_nilai_absensi' => $d['nilai_absensi'],'ta_catatan_nna_final' => $d['ta_catatan_nna_final'], 'ta_catatan_sek_final' => $d['ta_catatan_sek_final'], 'ta_catatan_fimo_final' => $d['ta_catatan_fimo_final'], 'ta_catatan_bi_final' => $d['ta_catatan_bi_final'],'catatan'=>$d['catatan'], 'nilai_ekstra'=>$d['nilai_ekstra'],'prestasi'=>$d['prestasi'], 'tema'=>$d['det_raport']['tema'], 'nama_kepsek' => $d['det_raport']['nama_kepsek']];
+        $templatePath = APPPATH . 'modules/cetak_raport/views/cetak_preschool.php';
+        $templateChecksum = md5_file($templatePath);
+        if ($templateChecksum === false) {
+            log_message('error', 'Unable to checksum report template: ' . $templatePath);
+            return false;
+        }
+        $checksum = md5(json_encode(['payload' => $payload, 'template' => $templateChecksum]));
 
         $safeName  = $this->_safe($d['det_siswa']['nama'] ?? 'SISWA');
         $safeKelas = $this->_safe($d['wali_kelas']['nmkelas'] ?? 'KELAS');

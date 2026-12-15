@@ -440,7 +440,7 @@
             Acknowledged by,
 				<br><br><br><br><br><br>
 				<u><b>
-						<?php echo $det_raport['nama_kepsek']; ?>
+						<?php echo str_replace(' ', '&nbsp;', htmlspecialchars((string) $det_raport['nama_kepsek'], ENT_QUOTES, 'UTF-8')); ?>
 					</b></u><br>
 				Preschool Principal
 				<br>

@@ -439,11 +439,6 @@
 			<td style="width:200px;text-align: center;">
             Acknowledged by,
 				<br><br><br><br><br><br>
-				<u><b>
-						<?php echo str_replace(' ', '&nbsp;', htmlspecialchars((string) $det_raport['nama_kepsek'], ENT_QUOTES, 'UTF-8')); ?>
-					</b></u><br>
-				Preschool Principal
-				<br>
 			</td>
 			<td style="width:200px;text-align: center;">
 
@@ -460,9 +455,22 @@
 					<?php echo tjs($det_raport['tgl_raport_kelas3'], "l"); ?><br>
 				<?php } ?>
 				<br><br><br><br><br>
+			</td>
+		</tr>
+		<tr>
+			<td style="text-align: center; vertical-align: top;">
 				<u><b>
-						<?php echo $wali_kelas['nmguru']; ?><br>
-					</b></u>Homeroom Teacher<br>
+						<?php echo str_replace(' ', '&nbsp;', htmlspecialchars((string) $det_raport['nama_kepsek'], ENT_QUOTES, 'UTF-8')); ?>
+					</b></u><br>
+				Preschool Principal<br>
+			</td>
+			<td></td>
+			<td></td>
+			<td style="text-align: center; vertical-align: top;">
+				<u><b>
+						<?php echo $wali_kelas['nmguru']; ?>
+					</b></u><br>
+				Homeroom Teacher<br>
 			</td>
 		</tr>
         <tr>

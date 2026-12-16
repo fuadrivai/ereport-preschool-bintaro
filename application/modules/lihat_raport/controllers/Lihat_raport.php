@@ -477,7 +477,7 @@ class Lihat_raport extends CI_Controller {
         $this->d['siswa_kelas'] = $this->db->query("SELECT a.id_siswa,a.id_kelas,b.tingkat,a.ta FROM t_kelas_siswa a
                                                     INNER JOIN m_kelas b ON b.id = a.id_kelas
                                                     WHERE a.id_siswa = ".$this->d['admkonid']."")->result_array();
-        $this->d['tahun'] = $this->db->query("SELECT t.*
+        $this->d['tahun'] = $this->db->query("SELECT DISTINCT t.*
                                                 FROM t_kelas_siswa a
                                                 INNER JOIN tahun t ON LEFT(a.ta, 4) = LEFT(t.tahun, 4)
                                                 WHERE a.id_siswa = ".$this->d['admkonid']."

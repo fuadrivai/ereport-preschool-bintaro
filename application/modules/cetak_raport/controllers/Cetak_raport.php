@@ -137,6 +137,33 @@ class Cetak_raport extends CI_Controller
 
     public function cetak($id_siswa, $tasm)
     {
+        if ($this->session->userdata($this->sespre . 'valid') !== true
+            || !$this->session->userdata($this->sespre . 'user')) {
+            redirect('login');
+            return;
+        }
+
+        if (!ctype_digit((string) $id_siswa) || (int) $id_siswa < 1) {
+            show_error('Invalid student ID.', 400);
+            return;
+        }
+        $tasm = (string) $tasm;
+        if (preg_match('/^[0-9]{4}$/D', $tasm)) {
+            $periods = $this->db->where_in('tahun', array($tasm . '1', $tasm . '2'))
+                ->get('tahun')->result_array();
+            if (count($periods) === 1) {
+                redirect('cetak_raport/cetak/' . (int) $id_siswa . '/' . $periods[0]['tahun']);
+                return;
+            }
+            show_error('Tahun laporan harus menyertakan semester. Pilih kembali laporan di halaman Report Card.', 400);
+            return;
+        }
+        if (!preg_match('/^[0-9]{4}[12]$/D', $tasm)
+            || !$this->db->where('tahun', $tasm)->get('tahun')->row_array()) {
+            show_error('Periode laporan tidak valid. Pilih kembali laporan di halaman Report Card.', 400);
+            return;
+        }
+
         $this->enforce_stakeholder_survey($id_siswa, $tasm, 'FINAL');
         ob_start();
         error_reporting(E_ERROR | E_PARSE); // Report only errors and parse errors, but not warnings

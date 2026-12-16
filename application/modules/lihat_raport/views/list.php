@@ -33,6 +33,9 @@
                             foreach ($siswa_kelas as $sk) {
                                 foreach ($tahun as $th){
                                     $thn = $th['tahun'];
+                                    if (substr((string) $sk['ta'], 0, 4) !== substr((string) $thn, 0, 4)) {
+                                        continue;
+                                    }
                                     $smt = $thn % 10;
                                     $tglmid = new DateTime($th['tgl_raport']);
                                     $tglfinal = new DateTime($th['tgl_raport_kelas3']);

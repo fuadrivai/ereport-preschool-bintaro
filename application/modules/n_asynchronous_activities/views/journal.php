@@ -125,6 +125,10 @@ function getInitials($name) {
     padding-top: 15px;
     border-top: 1px solid #eee;
 }
+.journal-comment-text {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
 </style>
 
 <div class="row">
@@ -224,7 +228,7 @@ function getInitials($name) {
                                         <strong style="font-size: 13px;"><?php echo htmlspecialchars($comment['user_name']); ?></strong>
                                         <span style="font-size: 11px; color: #999; margin-left: 10px;"><?php echo date('M d, Y h:i A', strtotime($comment['created_at'])); ?></span>
                                     </div>
-                                    <div style="font-size: 13px; padding-left: 34px;">
+                                    <div class="journal-comment-text" style="font-size: 13px; padding-left: 34px;">
                                         <?php echo nl2br(htmlspecialchars($comment['comment_text'])); ?>
                                     </div>
                                 </div>

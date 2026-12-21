@@ -44,15 +44,21 @@
                                 <td><?php echo "Semester ".$smt." / ".$sk['ta']."-".($sk['ta']+1); ?></td>
                                 <td>
                                     
-                                    <?php if ($tglmid <= $today) { ?>
+                                    <?php $midterm_hidden = !empty($survey_hidden[$thn]['MIDTERM']); ?>
+                                    <?php if ($tglmid <= $today && !$midterm_hidden) { ?>
                                         <a href="https://report.mhis.link/bintaro/preschool/cetak_raport_pts/cetak_preschool/<?php echo $sk['id_siswa']."/".$thn; ?>" class="btn btn-success btn-sm" target="_blank"><i class="fa fa-print"></i> Midterm Report</a>
                                         <?php
-                                    } ?>
-                                    <?php if ($tglfinal <= $today) { ?>
+                                    } elseif ($tglmid <= $today && $midterm_hidden) { ?>
+                                        <span class="label label-warning" style="display:inline-block; margin-right:4px; padding:6px 8px;"><i class="fa fa-lock"></i> Midterm Report (Stakeholder Survey belum diisi)</span>
+                                    <?php } ?>
+                                    <?php $final_hidden = !empty($survey_hidden[$thn]['FINAL']); ?>
+                                    <?php if ($tglfinal <= $today && !$final_hidden) { ?>
                                     
                                     <a href="https://report.mhis.link/bintaro/preschool/cetak_raport/cetak/<?php echo $sk['id_siswa']."/".$thn; ?>" class="btn btn-success btn-sm" target="_blank"><i  class="fa fa-print"></i> Final Report  </a>
                                     <? 
-                                    }?>
+                                    } elseif ($tglfinal <= $today && $final_hidden) { ?>
+                                        <span class="label label-warning" style="display:inline-block; margin-right:4px; padding:6px 8px;"><i class="fa fa-lock"></i> Final Report (Stakeholder Survey belum diisi)</span>
+                                    <?php } ?>
                                     <?php if($sk['tingkat']!=1){?>
                                         <a style="<?=$thn == 20251?"display:none":""?>" href="https://report.mhis.link/bintaro/preschool/cetak_raport/cetak_projek/<?php echo $sk['id_siswa']."/".$thn; ?>" class="btn btn-success btn-sm" target="_blank"><i  class="fa fa-print"></i> Project P5</a>
                                     <?}?>

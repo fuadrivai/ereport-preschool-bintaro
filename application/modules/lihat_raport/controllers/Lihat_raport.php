@@ -13,6 +13,38 @@ class Lihat_raport extends CI_Controller {
         $get_tasm = $this->db->query("SELECT tahun FROM tahun WHERE aktif = 'Y'")->row_array();
         $this->d['tasm'] = $get_tasm['tahun'];
         $this->d['ta'] = '2016';
+        $this->load->model('stakeholder_survey/Stakeholder_survey_model', 'stakeholder_survey');
+    }
+
+    private function is_stakeholder_survey_hidden($student_id, $tahun_code, $report_type) {
+        if ($this->session->userdata($this->sespre . 'level') !== 'siswa') {
+            return false;
+        }
+
+        $student_id = (int) $student_id;
+        if ($student_id < 1) {
+            return false;
+        }
+
+        $tahun = $this->db->where('tahun', (string) $tahun_code)->get('tahun')->row_array();
+        if (!$tahun) {
+            return false;
+        }
+
+        $survey = $this->stakeholder_survey->get_survey((int) $tahun['id'], strtoupper((string) $report_type));
+        if (!$survey || !$this->stakeholder_survey->is_open($survey)) {
+            return false;
+        }
+
+        $class_id = $this->stakeholder_survey->get_student_class_id($student_id, $tahun['tahun']);
+        if (
+            $this->stakeholder_survey->is_completed((int) $survey['id'], $student_id)
+            && !$this->stakeholder_survey->has_unanswered_questions((int) $survey['id'], $student_id, $class_id)
+        ) {
+            return false;
+        }
+
+        return true;
     }
 
     public function sampul1($id_siswa) {
@@ -36,6 +68,11 @@ class Lihat_raport extends CI_Controller {
     }
 
     public function cetak($id_siswa,$tasm) {
+        if ($this->is_stakeholder_survey_hidden($id_siswa, $tasm, 'FINAL')) {
+            show_error('Raport belum dapat diakses karena Stakeholder Survey belum diisi.', 403);
+            return;
+        }
+
         //tambahan untuk yg raport versi siswa
         $d = array();
         
@@ -482,6 +519,18 @@ class Lihat_raport extends CI_Controller {
                                                 INNER JOIN tahun t ON LEFT(a.ta, 4) = LEFT(t.tahun, 4)
                                                 WHERE a.id_siswa = ".$this->d['admkonid']."
                                                 ")->result_array();
+
+        $survey_hidden = array();
+        if ($this->d['admlevel'] === 'siswa') {
+            foreach ($this->d['tahun'] as $th) {
+                $tahun_code = $th['tahun'];
+                $survey_hidden[$tahun_code] = array(
+                    'MIDTERM' => $this->is_stakeholder_survey_hidden($this->d['admkonid'], $tahun_code, 'MIDTERM'),
+                    'FINAL' => $this->is_stakeholder_survey_hidden($this->d['admkonid'], $tahun_code, 'FINAL')
+                );
+            }
+        }
+        $this->d['survey_hidden'] = $survey_hidden;
         
     	$this->d['p'] = "list";
         $this->load->view("template_utama", $this->d);

@@ -44,15 +44,21 @@
                                 <td><?php echo "Semester ".$smt." / ".$sk['ta']."-".($sk['ta']+1); ?></td>
                                 <td>
                                     
-                                    <?php if ($tglmid <= $today) { ?>
+                                    <?php $midterm_hidden = !empty($survey_hidden[$thn]['MIDTERM']); ?>
+                                    <?php if ($tglmid <= $today && !$midterm_hidden) { ?>
                                         <a href="<?php echo htmlspecialchars(site_url('cetak_raport_pts/cetak_preschool/' . rawurlencode($sk['id_siswa']) . '/' . rawurlencode($thn)), ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-success btn-sm" target="_blank"><i class="fa fa-print"></i> Midterm Report</a>
                                         <?php
-                                    } ?>
-                                    <?php if ($tglfinal <= $today) { ?>
+                                    } elseif ($tglmid <= $today && $midterm_hidden) { ?>
+                                        <span class="label label-warning" style="display:inline-block; margin-right:4px; padding:6px 8px;"><i class="fa fa-lock"></i> Midterm Report (Stakeholder Survey belum diisi)</span>
+                                    <?php } ?>
+                                    <?php $final_hidden = !empty($survey_hidden[$thn]['FINAL']); ?>
+                                    <?php if ($tglfinal <= $today && !$final_hidden) { ?>
                                     
                                     <a href="<?php echo htmlspecialchars(site_url('cetak_raport/cetak/' . rawurlencode($sk['id_siswa']) . '/' . rawurlencode($thn)), ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-success btn-sm" target="_blank"><i  class="fa fa-print"></i> Final Report  </a>
                                     <?php
-                                    }?>
+                                    } elseif ($tglfinal <= $today && $final_hidden) { ?>
+                                        <span class="label label-warning" style="display:inline-block; margin-right:4px; padding:6px 8px;"><i class="fa fa-lock"></i> Final Report (Stakeholder Survey belum diisi)</span>
+                                    <?php } ?>
                                     <?php if($sk['tingkat']!=1){?>
                                         <a style="<?=$thn == 20251?"display:none":""?>" href="<?php echo htmlspecialchars(site_url('cetak_raport/cetak_projek/' . rawurlencode($sk['id_siswa']) . '/' . rawurlencode($thn)), ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-success btn-sm" target="_blank"><i  class="fa fa-print"></i> Project P5</a>
                                     <?php }?>

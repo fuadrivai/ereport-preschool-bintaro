@@ -1912,4 +1912,831 @@ class Stakeholder_survey extends CI_Controller
         redirect('stakeholder_survey/form/' . $survey['id'] . '/' . $report_type . '/' . $student_id);
         exit;
     }
+
+    private function authenticated_teacher_id()
+    {
+        $teacher_id = (int) $this->session->userdata($this->sespre . 'konid');
+        $account_id = (int) $this->session->userdata($this->sespre . 'id');
+        if (
+            $this->session->userdata($this->sespre . 'valid') !== true
+            || $this->session->userdata($this->sespre . 'level') !== 'guru'
+            || $teacher_id < 1
+            || $account_id < 1
+        ) {
+            return null;
+        }
+
+        $account = $this->db
+            ->where('id', $account_id)
+            ->where('level', 'guru')
+            ->where('konid', (string) $teacher_id)
+            ->where('aktif', 'Y')
+            ->get('m_admin')
+            ->row_array();
+        $teacher_exists = $this->db->where('id', $teacher_id)->count_all_results('m_guru') > 0;
+        if (!$account || $account['username'] !== $this->session->userdata($this->sespre . 'user') || !$teacher_exists) {
+            return null;
+        }
+
+        return $teacher_id;
+    }
+
+    private function format_homeroom_class_label($tingkat, $class_name)
+    {
+        $grade = $tingkat !== null && $tingkat !== '' ? 'Grade ' . (int) $tingkat : '';
+        $name = trim((string) $class_name);
+        if ($grade !== '' && $name !== '') {
+            return $grade . ' - ' . $name;
+        }
+        if ($grade !== '') {
+            return $grade;
+        }
+        return $name !== '' ? $name : 'Not assigned';
+    }
+
+    private function get_homeroom_class_by_ta($teacher_id, $ta)
+    {
+        $ta = substr((string) $ta, 0, 4);
+        if ($teacher_id < 1 || !ctype_digit($ta)) {
+            return null;
+        }
+
+        $row = $this->db
+            ->select('w.id_kelas, w.tasm, c.tingkat, c.nama AS class_name')
+            ->from('t_walikelas w')
+            ->join('m_kelas c', 'c.id = w.id_kelas')
+            ->where('w.id_guru', (int) $teacher_id)
+            ->where('w.tasm', $ta)
+            ->order_by('w.id', 'DESC')
+            ->get()
+            ->row_array();
+
+        if (!$row) {
+            return null;
+        }
+
+        return array(
+            'class_id' => (int) $row['id_kelas'],
+            'ta' => (string) $row['tasm'],
+            'grade_level' => $row['tingkat'] !== null && $row['tingkat'] !== '' ? (int) $row['tingkat'] : null,
+            'class_name' => (string) $row['class_name'],
+            'class_label' => $this->format_homeroom_class_label($row['tingkat'], $row['class_name'])
+        );
+    }
+
+    private function require_homeroom_access($ta = null)
+    {
+        $teacher_id = $this->authenticated_teacher_id();
+        if ($teacher_id === null) {
+            show_error('Homeroom teacher access is required.', 403);
+            exit;
+        }
+
+        if ($ta !== null) {
+            $class = $this->get_homeroom_class_by_ta($teacher_id, $ta);
+            if (!$class) {
+                show_error('Homeroom teacher access for this academic year is required.', 403);
+                exit;
+            }
+            return array('teacher_id' => $teacher_id, 'class' => $class);
+        }
+
+        $active_tahun = $this->db->where('aktif', 'Y')->get('tahun')->row_array();
+        $active_ta = $active_tahun && !empty($active_tahun['tahun']) ? substr((string) $active_tahun['tahun'], 0, 4) : '';
+        $active_class = $active_ta !== '' ? $this->get_homeroom_class_by_ta($teacher_id, $active_ta) : null;
+        if (!$active_class) {
+            show_error('Homeroom teacher access is required.', 403);
+            exit;
+        }
+
+        return array('teacher_id' => $teacher_id, 'class' => $active_class);
+    }
+
+    private function response_belongs_to_homeroom_class($response, $class_id, $ta)
+    {
+        if ($response['class_id'] !== null && $response['class_id'] !== '') {
+            return (int) $response['class_id'] === (int) $class_id;
+        }
+        $student_class_id = $this->survey->get_student_class_id((int) $response['student_id'], (string) $ta);
+        return $student_class_id !== null && (int) $student_class_id === (int) $class_id;
+    }
+
+    public function homeroom()
+    {
+        $access = $this->require_homeroom_access();
+        $teacher_id = $access['teacher_id'];
+
+        $assignments = $this->db
+            ->select('w.id_kelas, w.tasm, c.tingkat, c.nama AS class_name')
+            ->from('t_walikelas w')
+            ->join('m_kelas c', 'c.id = w.id_kelas')
+            ->where('w.id_guru', (int) $teacher_id)
+            ->order_by('w.tasm', 'DESC')
+            ->order_by('w.id', 'DESC')
+            ->get()
+            ->result_array();
+
+        $classes_by_ta = array();
+        foreach ($assignments as $row) {
+            $ta_key = substr((string) $row['tasm'], 0, 4);
+            if (!isset($classes_by_ta[$ta_key])) {
+                $classes_by_ta[$ta_key] = array(
+                    'class_id' => (int) $row['id_kelas'],
+                    'grade_level' => $row['tingkat'] !== null && $row['tingkat'] !== '' ? (int) $row['tingkat'] : null,
+                    'class_name' => (string) $row['class_name'],
+                    'class_label' => $this->format_homeroom_class_label($row['tingkat'], $row['class_name'])
+                );
+            }
+        }
+
+        $all_surveys = $this->db
+            ->select('s.*, t.tahun')
+            ->from('stakeholder_surveys s')
+            ->join('tahun t', 't.id = s.tahun_id')
+            ->order_by('t.tahun', 'DESC')
+            ->order_by('s.report_type', 'ASC')
+            ->get()
+            ->result_array();
+
+        $surveys = array();
+        foreach ($all_surveys as $survey) {
+            $survey_ta = substr((string) $survey['tahun'], 0, 4);
+            if (!isset($classes_by_ta[$survey_ta])) {
+                continue;
+            }
+            $survey['homeroom_class_label'] = $classes_by_ta[$survey_ta]['class_label'];
+            $survey['homeroom_class_id'] = $classes_by_ta[$survey_ta]['class_id'];
+            $surveys[] = $survey;
+        }
+
+        $this->d['p'] = 'homeroom/index';
+        $this->d['url'] = 'stakeholder_survey/homeroom';
+        $this->d['homeroom_class'] = $access['class'];
+        $this->d['surveys'] = $surveys;
+        $this->load->view('template_utama', $this->d);
+    }
+
+    public function homeroom_results($survey_id)
+    {
+        $survey_id = (int) $survey_id;
+        $survey = $this->db->where('id', $survey_id)->get('stakeholder_surveys')->row_array();
+        if (!$survey) {
+            show_404();
+            return;
+        }
+
+        $tahun = $this->db->where('id', (int) $survey['tahun_id'])->get('tahun')->row_array();
+        if (!$tahun) {
+            show_404();
+            return;
+        }
+
+        $ta = substr((string) $tahun['tahun'], 0, 4);
+        $access = $this->require_homeroom_access($ta);
+        $homeroom_class = $access['class'];
+        $class_id = (int) $homeroom_class['class_id'];
+
+        $analytics = $this->survey->get_results_analytics($survey, $tahun, null, $class_id);
+
+        // Keep only questions applicable to this homeroom class (all-class questions or targeted to this class).
+        $filtered_results = array();
+        foreach ($analytics['results'] as $res) {
+            $qid = (int) $res['question']['id'];
+            $target_rows = $this->db
+                ->select('class_id')
+                ->where('question_id', $qid)
+                ->get('stakeholder_survey_question_classes')
+                ->result_array();
+            if (empty($target_rows)) {
+                $filtered_results[] = $res;
+                continue;
+            }
+            foreach ($target_rows as $tr) {
+                if ((int) $tr['class_id'] === $class_id) {
+                    $filtered_results[] = $res;
+                    break;
+                }
+            }
+        }
+
+        $this->d['p'] = 'homeroom/results';
+        $this->d['survey'] = $survey;
+        $this->d['tahun'] = $tahun;
+        $this->d['homeroom_class'] = $homeroom_class;
+        $this->d['filters'] = array(
+            'tingkat' => $homeroom_class['grade_level'],
+            'class_id' => $class_id,
+            'available_grades' => array(),
+            'available_classes' => array()
+        );
+        $this->d['overview'] = $analytics['overview'];
+        $this->d['completed'] = $analytics['completed'];
+        $this->d['results'] = $filtered_results;
+        $this->d['keyword_insights'] = $analytics['keyword_insights'];
+        $this->d['participation'] = $analytics['participation'];
+        $this->load->view('template_utama', $this->d);
+    }
+
+    public function homeroom_responses($survey_id)
+    {
+        $survey_id = (int) $survey_id;
+        $survey = $this->db->where('id', $survey_id)->get('stakeholder_surveys')->row_array();
+        if (!$survey) {
+            show_404();
+            return;
+        }
+
+        $tahun = $this->db->where('id', (int) $survey['tahun_id'])->get('tahun')->row_array();
+        if (!$tahun) {
+            show_404();
+            return;
+        }
+
+        $ta = substr((string) $tahun['tahun'], 0, 4);
+        $access = $this->require_homeroom_access($ta);
+
+        $this->d['p'] = 'homeroom/responses';
+        $this->d['survey'] = $survey;
+        $this->d['tahun'] = $tahun;
+        $this->d['homeroom_class'] = $access['class'];
+        $this->load->view('template_utama', $this->d);
+    }
+
+    public function homeroom_responses_datatable($survey_id)
+    {
+        $survey_id = (int) $survey_id;
+        $survey = $survey_id > 0
+            ? $this->db->where('id', $survey_id)->get('stakeholder_surveys')->row_array()
+            : null;
+        if (!$survey) {
+            show_404();
+            return;
+        }
+
+        $tahun = $this->db->where('id', (int) $survey['tahun_id'])->get('tahun')->row_array();
+        if (!$tahun) {
+            show_404();
+            return;
+        }
+
+        $ta = (int) substr((string) $tahun['tahun'], 0, 4);
+        $access = $this->require_homeroom_access($ta);
+        $class_id = (int) $access['class']['class_id'];
+
+        $draw = max(0, (int) $this->input->post('draw'));
+        $start = max(0, (int) $this->input->post('start'));
+        $length = (int) $this->input->post('length');
+        $length = $length < 1 ? 10 : min($length, 100);
+        $search_data = $this->input->post('search');
+        $search = is_array($search_data) && isset($search_data['value']) && is_scalar($search_data['value'])
+            ? trim((string) $search_data['value'])
+            : '';
+
+        $apply_class_scope = function () use ($class_id, $ta) {
+            $this->db->group_start()
+                ->where('r.class_id', $class_id)
+                ->or_group_start()
+                    ->where('r.class_id IS NULL', null, false)
+                    ->where('(SELECT ks.id_kelas FROM t_kelas_siswa ks WHERE ks.id_siswa = r.student_id AND ks.ta = ' . (int) $ta . ' ORDER BY ks.id DESC LIMIT 1) = ' . (int) $class_id, null, false)
+                ->group_end()
+            ->group_end();
+        };
+
+        $this->db
+            ->from('stakeholder_survey_responses r')
+            ->where('r.survey_id', $survey_id)
+            ->where('r.status', 'COMPLETED');
+        $apply_class_scope();
+        $total = $this->db->count_all_results();
+
+        $this->db
+            ->from('stakeholder_survey_responses r')
+            ->join('m_siswa s', 's.id = r.student_id', 'left')
+            ->join('m_kelas c', 'c.id = r.class_id', 'left')
+            ->where('r.survey_id', $survey_id)
+            ->where('r.status', 'COMPLETED');
+        $apply_class_scope();
+        if ($search !== '') {
+            $this->db->like('s.nama', $search);
+        }
+        $filtered_count = $this->db->count_all_results();
+
+        $this->db
+            ->from('stakeholder_survey_responses r')
+            ->join('m_siswa s', 's.id = r.student_id', 'left')
+            ->join('m_kelas c', 'c.id = r.class_id', 'left')
+            ->where('r.survey_id', $survey_id)
+            ->where('r.status', 'COMPLETED');
+        $apply_class_scope();
+        if ($search !== '') {
+            $this->db->like('s.nama', $search);
+        }
+        $rows = $this->db
+            ->select('r.id, r.student_id, r.class_id, r.semester, r.submitted_at, r.response_snapshot, s.nama AS student_name, c.tingkat, c.nama AS class_name')
+            ->order_by('r.submitted_at', 'DESC')
+            ->order_by('s.nama', 'ASC')
+            ->limit($length, $start)
+            ->get()
+            ->result_array();
+
+        $data = array();
+        foreach ($rows as $index => $row) {
+            $snapshot = !empty($row['response_snapshot']) ? json_decode($row['response_snapshot'], true) : null;
+            $student_name = is_array($snapshot) && isset($snapshot['student_name'])
+                ? $snapshot['student_name']
+                : $row['student_name'];
+            $grade_level = is_array($snapshot) && isset($snapshot['grade_level'])
+                ? $snapshot['grade_level']
+                : $row['tingkat'];
+            $class_name = is_array($snapshot) && isset($snapshot['class_name'])
+                ? $snapshot['class_name']
+                : $row['class_name'];
+            $grade_class = trim(($grade_level !== null && $grade_level !== '' ? 'Grade ' . $grade_level : '')
+                . ($class_name ? (($grade_level !== null && $grade_level !== '' ? ' - ' : '') . $class_name) : ''));
+            if ($grade_class === '') {
+                $grade_class = $access['class']['class_label'];
+            }
+            $data[] = array(
+                $start + $index + 1,
+                htmlspecialchars((string) $student_name, ENT_QUOTES, 'UTF-8'),
+                htmlspecialchars($grade_class, ENT_QUOTES, 'UTF-8'),
+                !empty($row['semester']) ? (int) $row['semester'] : '&mdash;',
+                htmlspecialchars($row['submitted_at'] ? $row['submitted_at'] : '&mdash;', ENT_QUOTES, 'UTF-8'),
+                '<a class="btn btn-xs btn-info" href="' . base_url('stakeholder_survey/homeroom_response_detail/' . $survey_id . '/' . (int) $row['id']) . '">Detail</a>'
+            );
+        }
+
+        j(array(
+            'draw' => $draw,
+            'recordsTotal' => $total,
+            'recordsFiltered' => $filtered_count,
+            'iTotalRecords' => $total,
+            'iTotalDisplayRecords' => $filtered_count,
+            'data' => $data
+        ));
+    }
+
+    public function homeroom_response_detail($survey_id, $response_id)
+    {
+        $survey_id = (int) $survey_id;
+        $response_id = (int) $response_id;
+        $survey = $this->db->where('id', $survey_id)->get('stakeholder_surveys')->row_array();
+        if (!$survey) {
+            show_404();
+            return;
+        }
+
+        $tahun = $this->db->where('id', (int) $survey['tahun_id'])->get('tahun')->row_array();
+        if (!$tahun) {
+            show_404();
+            return;
+        }
+
+        $ta = substr((string) $tahun['tahun'], 0, 4);
+        $access = $this->require_homeroom_access($ta);
+        $homeroom_class = $access['class'];
+
+        $response = $this->db
+            ->select('r.*, s.nama AS student_name, c.tingkat, c.nama AS class_name, sv.title AS survey_title, sv.report_type AS survey_report_type')
+            ->from('stakeholder_survey_responses r')
+            ->join('m_siswa s', 's.id = r.student_id', 'left')
+            ->join('m_kelas c', 'c.id = r.class_id', 'left')
+            ->join('stakeholder_surveys sv', 'sv.id = r.survey_id')
+            ->where('r.id', $response_id)
+            ->where('r.survey_id', $survey_id)
+            ->where('r.status', 'COMPLETED')
+            ->get()
+            ->row_array();
+        if (!$response) {
+            show_404();
+            return;
+        }
+
+        if (!$this->response_belongs_to_homeroom_class($response, $homeroom_class['class_id'], $tahun['tahun'])) {
+            show_error('You do not have access to this class response.', 403);
+            return;
+        }
+
+        $snapshot = !empty($response['response_snapshot'])
+            ? json_decode($response['response_snapshot'], true)
+            : null;
+        if (is_array($snapshot) && isset($snapshot['questions']) && is_array($snapshot['questions'])) {
+            if (isset($snapshot['survey_title']) && is_string($snapshot['survey_title'])) {
+                $response['survey_title'] = $snapshot['survey_title'];
+            }
+            if (isset($snapshot['student_name']) && is_string($snapshot['student_name'])) {
+                $response['student_name'] = $snapshot['student_name'];
+            }
+            $response['snapshot_class_name'] = isset($snapshot['class_name']) ? $snapshot['class_name'] : null;
+            $response['snapshot_grade_level'] = isset($snapshot['grade_level']) ? $snapshot['grade_level'] : null;
+            $response['snapshot_academic_year'] = isset($snapshot['academic_year']) ? $snapshot['academic_year'] : null;
+            $this->d['p'] = 'homeroom/response_detail';
+            $this->d['response'] = $response;
+            $this->d['homeroom_class'] = $homeroom_class;
+            $this->d['questions'] = $snapshot['questions'];
+            $this->load->view('template_utama', $this->d);
+            return;
+        }
+
+        $answer_rows = $this->db
+            ->where('response_id', $response_id)
+            ->get('stakeholder_survey_answers')
+            ->result_array();
+        $matrix_rows = $this->db
+            ->select('ma.question_item_id, ma.rating_value, qi.question_id')
+            ->from('stakeholder_survey_matrix_answers ma')
+            ->join('stakeholder_survey_question_items qi', 'qi.id = ma.question_item_id')
+            ->join('stakeholder_survey_questions q', 'q.id = qi.question_id')
+            ->where('ma.response_id', $response_id)
+            ->where('q.survey_id', (int) $response['survey_id'])
+            ->get()
+            ->result_array();
+
+        $answered_questions = array();
+        foreach ($answer_rows as $answer_row) {
+            $answered_questions[(int) $answer_row['question_id']] = true;
+        }
+        foreach ($matrix_rows as $matrix_row) {
+            $answered_questions[(int) $matrix_row['question_id']] = true;
+        }
+
+        $questions = $this->db
+            ->where('survey_id', (int) $response['survey_id'])
+            ->order_by('sort_order', 'ASC')
+            ->order_by('id', 'ASC')
+            ->get('stakeholder_survey_questions')
+            ->result_array();
+        $visible_questions = array();
+        foreach ($questions as $question) {
+            $question_id = (int) $question['id'];
+            $target_rows = $this->db
+                ->select('class_id')
+                ->where('question_id', $question_id)
+                ->get('stakeholder_survey_question_classes')
+                ->result_array();
+            $is_applicable = empty($target_rows);
+            foreach ($target_rows as $target_row) {
+                if ((int) $target_row['class_id'] === (int) $homeroom_class['class_id']) {
+                    $is_applicable = true;
+                    break;
+                }
+            }
+            if (!$is_applicable && empty($answered_questions[$question_id])) {
+                continue;
+            }
+
+            $question['options'] = $this->db
+                ->where('question_id', $question_id)
+                ->order_by('sort_order', 'ASC')
+                ->order_by('id', 'ASC')
+                ->get('stakeholder_survey_question_options')
+                ->result_array();
+            $question['items'] = $this->db
+                ->where('question_id', $question_id)
+                ->order_by('sort_order', 'ASC')
+                ->order_by('id', 'ASC')
+                ->get('stakeholder_survey_question_items')
+                ->result_array();
+            $visible_questions[] = $question;
+        }
+
+        $answers_by_question = array();
+        $comments_by_question = array();
+        foreach ($answer_rows as $answer_row) {
+            $question_id = (int) $answer_row['question_id'];
+            $answers_by_question[$question_id] = $answer_row['answer'];
+            if (isset($answer_row['comment_answer'])) {
+                $comments_by_question[$question_id] = $answer_row['comment_answer'];
+            }
+        }
+        $matrix_by_item = array();
+        foreach ($matrix_rows as $matrix_row) {
+            $matrix_by_item[(int) $matrix_row['question_item_id']] = (int) $matrix_row['rating_value'];
+        }
+
+        $detail_questions = array();
+        foreach ($visible_questions as $question) {
+            $question_id = (int) $question['id'];
+            $raw_answer = isset($answers_by_question[$question_id])
+                ? (string) $answers_by_question[$question_id]
+                : '';
+            $display_answers = array();
+
+            if ($question['question_type'] === 'RATING_MATRIX') {
+                foreach ($question['items'] as $item) {
+                    $item_id = (int) $item['id'];
+                    $rating = isset($matrix_by_item[$item_id]) ? $matrix_by_item[$item_id] : null;
+                    $rating_label = 'Not answered';
+                    if ($rating !== null) {
+                        $rating_label = 'Rating ' . $rating;
+                        if (isset($question['options'][$rating - 1])) {
+                            $option = $question['options'][$rating - 1];
+                            $rating_label .= ' - ' . $option['option_label'];
+                            if (!empty($option['option_label_indonesian'])) {
+                                $rating_label .= ' / ' . $option['option_label_indonesian'];
+                            }
+                        }
+                    }
+                    $display_answers[] = array(
+                        'label' => $item['item_label'],
+                        'label_indonesian' => $item['item_label_indonesian'],
+                        'value' => $rating_label
+                    );
+                }
+                if (trim($raw_answer) !== '') {
+                    $display_answers[] = array(
+                        'label' => $question['comment_prompt'],
+                        'label_indonesian' => $question['comment_prompt_indonesian'],
+                        'value' => $raw_answer
+                    );
+                }
+            } elseif ($question['question_type'] === 'RATING') {
+                $rating = ctype_digit($raw_answer) ? (int) $raw_answer : 0;
+                $rating_label = 'Not answered';
+                if ($rating > 0) {
+                    $rating_label = 'Rating ' . $rating;
+                    if (isset($question['options'][$rating - 1])) {
+                        $option = $question['options'][$rating - 1];
+                        $rating_label .= ' - ' . $option['option_label'];
+                        if (!empty($option['option_label_indonesian'])) {
+                            $rating_label .= ' / ' . $option['option_label_indonesian'];
+                        }
+                    }
+                }
+                $display_answers[] = array(
+                    'label' => 'Rating',
+                    'label_indonesian' => '',
+                    'value' => $rating_label
+                );
+            } elseif ($question['question_type'] === 'CHECKBOX' && isset($question['is_ranked']) && $question['is_ranked'] === 'Y') {
+                $selected_ids = is_scalar($raw_answer) ? explode(',', (string) $raw_answer) : array();
+                $rank = 0;
+                foreach ($selected_ids as $selected_id) {
+                    if (!is_scalar($selected_id) || !ctype_digit((string) $selected_id) || (int) $selected_id < 1) {
+                        continue;
+                    }
+                    foreach ($question['options'] as $option) {
+                        if ((int) $option['id'] === (int) $selected_id) {
+                            $label = $option['option_label'];
+                            if (!empty($option['option_label_indonesian'])) {
+                                $label .= ' / ' . $option['option_label_indonesian'];
+                            }
+                            $rank++;
+                            $display_answers[] = array(
+                                'label' => 'Rank ' . $rank,
+                                'label_indonesian' => 'Urutan ' . $rank,
+                                'value' => $label
+                            );
+                            break;
+                        }
+                    }
+                }
+                if ($rank === 0) {
+                    $display_answers[] = array(
+                        'label' => 'Answer',
+                        'label_indonesian' => '',
+                        'value' => 'Not answered'
+                    );
+                }
+            } elseif ($question['question_type'] === 'RADIO' || $question['question_type'] === 'CHECKBOX') {
+                $selected_ids = $question['question_type'] === 'CHECKBOX'
+                    ? array_map('intval', explode(',', $raw_answer))
+                    : array((int) $raw_answer);
+                $selected_labels = array();
+                foreach ($question['options'] as $option) {
+                    if (in_array((int) $option['id'], $selected_ids, true)) {
+                        $label = $option['option_label'];
+                        if (!empty($option['option_label_indonesian'])) {
+                            $label .= ' / ' . $option['option_label_indonesian'];
+                        }
+                        $selected_labels[] = $label;
+                    }
+                }
+                $display_answers[] = array(
+                    'label' => 'Answer',
+                    'label_indonesian' => '',
+                    'value' => !empty($selected_labels) ? implode(', ', $selected_labels) : 'Not answered'
+                );
+                if (
+                    $question['question_type'] === 'RADIO'
+                    && isset($comments_by_question[$question_id])
+                    && trim((string) $comments_by_question[$question_id]) !== ''
+                ) {
+                    $display_answers[] = array(
+                        'label' => !empty($question['comment_prompt']) ? $question['comment_prompt'] : 'Reason',
+                        'label_indonesian' => $question['comment_prompt_indonesian'],
+                        'value' => $comments_by_question[$question_id]
+                    );
+                }
+            } else {
+                $display_answers[] = array(
+                    'label' => 'Answer',
+                    'label_indonesian' => '',
+                    'value' => trim($raw_answer) !== '' ? $raw_answer : 'Not answered'
+                );
+            }
+
+            $question['display_answers'] = $display_answers;
+            $detail_questions[] = $question;
+        }
+
+        $this->d['p'] = 'homeroom/response_detail';
+        $this->d['response'] = $response;
+        $this->d['homeroom_class'] = $homeroom_class;
+        $this->d['questions'] = $detail_questions;
+        $this->load->view('template_utama', $this->d);
+    }
+
+    public function homeroom_export($survey_id)
+    {
+        $survey_id = (int) $survey_id;
+        $survey = $this->db->where('id', $survey_id)->get('stakeholder_surveys')->row_array();
+        if (!$survey) {
+            show_404();
+            return;
+        }
+
+        $tahun = $this->db->where('id', (int) $survey['tahun_id'])->get('tahun')->row_array();
+        if (!$tahun) {
+            show_404();
+            return;
+        }
+
+        $ta = (int) substr((string) $tahun['tahun'], 0, 4);
+        $access = $this->require_homeroom_access($ta);
+        $homeroom_class = $access['class'];
+        $class_id = (int) $homeroom_class['class_id'];
+
+        $this->load->library('Excel');
+        $responses = $this->db
+            ->select('r.*, s.nama AS student_name, c.nama AS class_name, t.tahun AS academic_year_code')
+            ->from('stakeholder_survey_responses r')
+            ->join('m_siswa s', 's.id = r.student_id')
+            ->join('m_kelas c', 'c.id = r.class_id', 'left')
+            ->join('tahun t', 't.id = r.tahun_id', 'left')
+            ->where('r.survey_id', $survey_id)
+            ->where('r.status', 'COMPLETED')
+            ->group_start()
+                ->where('r.class_id', $class_id)
+                ->or_group_start()
+                    ->where('r.class_id IS NULL', null, false)
+                    ->where('(SELECT ks.id_kelas FROM t_kelas_siswa ks WHERE ks.id_siswa = r.student_id AND ks.ta = ' . (int) $ta . ' ORDER BY ks.id DESC LIMIT 1) = ' . (int) $class_id, null, false)
+                ->group_end()
+            ->group_end()
+            ->get()
+            ->result_array();
+
+        $all_questions = $this->db
+            ->where('survey_id', $survey_id)
+            ->order_by('sort_order', 'ASC')
+            ->get('stakeholder_survey_questions')
+            ->result_array();
+        $questions = array();
+        foreach ($all_questions as $question) {
+            $target_rows = $this->db
+                ->select('class_id')
+                ->where('question_id', (int) $question['id'])
+                ->get('stakeholder_survey_question_classes')
+                ->result_array();
+            if (empty($target_rows)) {
+                $questions[] = $question;
+                continue;
+            }
+            foreach ($target_rows as $tr) {
+                if ((int) $tr['class_id'] === $class_id) {
+                    $questions[] = $question;
+                    break;
+                }
+            }
+        }
+
+        $this->excel->setActiveSheetIndex(0);
+        $sheet = $this->excel->getActiveSheet();
+        $question_headers = array();
+        $matrix_items_by_question = array();
+        $matrix_options_by_question = array();
+        $matrix_item_headers = array();
+        foreach ($questions as $question) {
+            $question_title = $question['question']
+                . (!empty($question['question_indonesian']) ? ' / ' . $question['question_indonesian'] : '');
+            if ($question['question_type'] === 'RATING_MATRIX') {
+                $question_headers[] = $question_title . ' / Comment: ' . $question['comment_prompt']
+                    . (!empty($question['comment_prompt_indonesian']) ? ' / ' . $question['comment_prompt_indonesian'] : '');
+                $matrix_items_by_question[(int) $question['id']] = $this->db
+                    ->where('question_id', (int) $question['id'])
+                    ->order_by('sort_order', 'ASC')
+                    ->get('stakeholder_survey_question_items')
+                    ->result_array();
+                $matrix_options_by_question[(int) $question['id']] = $this->db
+                    ->where('question_id', (int) $question['id'])
+                    ->order_by('sort_order', 'ASC')
+                    ->get('stakeholder_survey_question_options')
+                    ->result_array();
+                foreach ($matrix_items_by_question[(int) $question['id']] as $item) {
+                    $matrix_item_headers[] = $question_title . ' / ' . $item['item_label']
+                        . (!empty($item['item_label_indonesian']) ? ' / ' . $item['item_label_indonesian'] : '');
+                }
+            } else {
+                $question_headers[] = $question_title;
+            }
+        }
+        $headers = array_merge(array('Student', 'Class', 'Academic Year', 'Submitted At'), $question_headers, $matrix_item_headers);
+        foreach ($headers as $column => $header) {
+            $sheet->setCellValueByColumnAndRow($column, 1, $header);
+        }
+        foreach ($responses as $row_index => $response) {
+            $sheet->setCellValueByColumnAndRow(0, $row_index + 2, $response['student_name']);
+            $sheet->setCellValueByColumnAndRow(1, $row_index + 2, !empty($response['class_name']) ? $response['class_name'] : $homeroom_class['class_name']);
+            $academic_year = '';
+            if (!empty($response['academic_year_code'])) {
+                $year_start = substr((string) $response['academic_year_code'], 0, 4);
+                $academic_year = $year_start . '/' . ((int) $year_start + 1);
+            }
+            $sheet->setCellValueByColumnAndRow(2, $row_index + 2, $academic_year);
+            $sheet->setCellValueByColumnAndRow(3, $row_index + 2, $response['submitted_at']);
+            foreach ($questions as $question_index => $question) {
+                $answer = $this->db
+                    ->where('response_id', (int) $response['id'])
+                    ->where('question_id', (int) $question['id'])
+                    ->get('stakeholder_survey_answers')
+                    ->row_array();
+                $answer_text = $answer ? $answer['answer'] : '';
+                if ($answer && $question['question_type'] === 'CHECKBOX') {
+                    $option_labels = array();
+                    foreach (array_map('intval', explode(',', $answer_text)) as $rank_index => $option_id) {
+                        $option = $this->db
+                            ->where('id', $option_id)
+                            ->where('question_id', (int) $question['id'])
+                            ->get('stakeholder_survey_question_options')
+                            ->row_array();
+                        if ($option) {
+                            $option_label = $option['option_label']
+                                . (!empty($option['option_label_indonesian']) ? ' / ' . $option['option_label_indonesian'] : '');
+                            $option_labels[] = $question['is_ranked'] === 'Y'
+                                ? 'Rank ' . ($rank_index + 1) . ': ' . $option_label
+                                : $option_label;
+                        }
+                    }
+                    $answer_text = implode(', ', $option_labels);
+                } elseif ($answer && $question['question_type'] === 'RADIO') {
+                    $option = $this->db
+                        ->where('id', (int) $answer_text)
+                        ->where('question_id', (int) $question['id'])
+                        ->get('stakeholder_survey_question_options')
+                        ->row_array();
+                    $answer_text = $option
+                        ? $option['option_label'] . (!empty($option['option_label_indonesian']) ? ' / ' . $option['option_label_indonesian'] : '')
+                        : $answer_text;
+                    if (isset($answer['comment_answer']) && trim((string) $answer['comment_answer']) !== '') {
+                        $comment_label = (!empty($question['comment_prompt']) ? $question['comment_prompt'] : 'Reason')
+                            . (!empty($question['comment_prompt_indonesian']) ? ' / ' . $question['comment_prompt_indonesian'] : '');
+                        $answer_text .= "\n" . $comment_label . ': ' . $answer['comment_answer'];
+                    }
+                } elseif ($answer && $question['question_type'] === 'RATING') {
+                    $rating = (int) $answer_text;
+                    $option = $this->db
+                        ->where('question_id', (int) $question['id'])
+                        ->order_by('sort_order', 'ASC')
+                        ->get('stakeholder_survey_question_options')
+                        ->result_array();
+                    $answer_text = isset($option[$rating - 1])
+                        ? $rating . ' - ' . $option[$rating - 1]['option_label']
+                            . (!empty($option[$rating - 1]['option_label_indonesian']) ? ' / ' . $option[$rating - 1]['option_label_indonesian'] : '')
+                        : $answer_text;
+                }
+                $sheet->setCellValueByColumnAndRow($question_index + 4, $row_index + 2, $answer_text);
+            }
+
+            $matrix_column = count($questions) + 4;
+            foreach ($matrix_items_by_question as $question_id => $items) {
+                $options = $matrix_options_by_question[$question_id];
+                foreach ($items as $item) {
+                    $matrix_answer = $this->db
+                        ->where('response_id', (int) $response['id'])
+                        ->where('question_item_id', (int) $item['id'])
+                        ->get('stakeholder_survey_matrix_answers')
+                        ->row_array();
+                    $rating_text = '';
+                    if ($matrix_answer) {
+                        $rating = (int) $matrix_answer['rating_value'];
+                        $option = isset($options[$rating - 1]) ? $options[$rating - 1] : null;
+                        $rating_text = $option
+                            ? $rating . ' - ' . $option['option_label']
+                                . (!empty($option['option_label_indonesian']) ? ' / ' . $option['option_label_indonesian'] : '')
+                            : (string) $rating;
+                    }
+                    $sheet->setCellValueByColumnAndRow($matrix_column, $row_index + 2, $rating_text);
+                    $matrix_column++;
+                }
+            }
+        }
+
+        $filename = 'survey-' . $survey_id . '-class-' . $class_id . '.xlsx';
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        $this->excel->getActiveSheet()->setTitle('Survey Results');
+        $writer = PHPExcel_IOFactory::createWriter($this->excel, 'Excel2007');
+        $writer->save('php://output');
+        exit;
+    }
 }
